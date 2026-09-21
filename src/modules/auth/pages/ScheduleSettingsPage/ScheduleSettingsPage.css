@@ -154,4 +154,40 @@
     padding: 0 14px;
     font-size: 12px;
   }
+}/* =========================
+   Consent template
+   ========================= */
+
+.schedule-settings__consent {
+  width: 100%;
+  box-sizing: border-box;
+
+  min-height: 280px;
+  padding: 14px 16px;
+
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 16px;
+
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--color-text);
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+
+  resize: vertical;
+  outline: none;
+
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.schedule-settings__consent::placeholder {
+  color: var(--color-text-light);
+}
+
+.schedule-settings__consent:focus {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.45);
 }

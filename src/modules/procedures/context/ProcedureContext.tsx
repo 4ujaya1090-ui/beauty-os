@@ -22,6 +22,10 @@ export type Procedure = {
   name: string;
   duration: number;
   price: number;
+  description: string;
+  contraindications: string;
+  reactions: string;
+  recommendations: string;
 };
 
 type NewProcedure = Omit<Procedure, "id">;
@@ -52,10 +56,20 @@ export function ProcedureProvider({ children }: ProcedureProviderProps) {
     const unsubscribe = onSnapshot(
       collection(db, COLLECTION_NAME),
       (snapshot) => {
-        const items = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...(docSnap.data() as Omit<Procedure, "id">),
-        }));
+        const items = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+
+          return {
+  id: docSnap.id,
+  name: data.name ?? "",
+  duration: data.duration ?? 0,
+  price: data.price ?? 0,
+  description: data.description ?? "",
+  contraindications: data.contraindications ?? "",
+  reactions: data.reactions ?? "",
+  recommendations: data.recommendations ?? "",
+};
+        });
 
         setProcedures(items);
         setLoading(false);

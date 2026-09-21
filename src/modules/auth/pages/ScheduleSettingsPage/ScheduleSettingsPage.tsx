@@ -76,10 +76,18 @@ function ScheduleSettingsPage() {
         DEFAULT_MEDICAL_CARD_LABELS
     );
 
+  const [consentTemplate, setConsentTemplate] =
+    useState(
+      profile?.consentTemplate ?? ""
+    );
+
   const [isSavingSchedule, setIsSavingSchedule] =
     useState(false);
 
   const [isSavingLabels, setIsSavingLabels] =
+    useState(false);
+
+  const [isSavingConsent, setIsSavingConsent] =
     useState(false);
 
   const [
@@ -126,6 +134,10 @@ function ScheduleSettingsPage() {
     setLabels(
       profile.medicalCardLabels ??
         DEFAULT_MEDICAL_CARD_LABELS
+    );
+
+    setConsentTemplate(
+      profile.consentTemplate ?? ""
     );
   }, [profile]);
 
@@ -365,6 +377,40 @@ function ScheduleSettingsPage() {
 
   /*
    * ============================================================
+   * CONSENT TEMPLATE
+   * ============================================================
+   */
+
+  async function handleSaveConsent() {
+    if (!profile) {
+      return;
+    }
+
+    setIsSavingConsent(true);
+
+    try {
+      await saveProfile({
+        ...profile,
+        consentTemplate: consentTemplate.trim(),
+      });
+
+      window.alert("Шаблон согласия сохранён");
+    } catch (error) {
+      console.error(
+        "Не удалось сохранить шаблон согласия:",
+        error
+      );
+
+      window.alert(
+        "Не получилось сохранить шаблон согласия."
+      );
+    } finally {
+      setIsSavingConsent(false);
+    }
+  }
+
+  /*
+   * ============================================================
    * TELEGRAM CONNECTION
    * ============================================================
    */
@@ -384,6 +430,7 @@ function ScheduleSettingsPage() {
      * Открываем вкладку сразу по клику,
      * чтобы браузер не заблокировал её как popup.
      */
+
     const telegramWindow =
       window.open(
         "about:blank",
@@ -662,6 +709,42 @@ function ScheduleSettingsPage() {
         </SectionCard>
 
         {/* ======================================================
+            CONSENT TEMPLATE
+        ====================================================== */}
+
+        <SectionCard title="Согласие клиента">
+          <p className="schedule-settings__hint">
+            Этот текст будет использоваться как
+            общий шаблон согласия для всех процедур.
+          </p>
+
+          <textarea
+            className="schedule-settings__consent"
+            rows={14}
+            value={consentTemplate}
+            onChange={(event) =>
+              setConsentTemplate(
+                event.target.value
+              )
+            }
+            placeholder="Введите текст согласия клиента"
+          />
+
+          <PrimaryButton
+            onClick={
+              handleSaveConsent
+            }
+            disabled={
+              isSavingConsent
+            }
+          >
+            {isSavingConsent
+              ? "Сохраняем..."
+              : "Сохранить согласие"}
+          </PrimaryButton>
+        </SectionCard>
+
+        {/* ======================================================
             TELEGRAM
         ====================================================== */}
 
@@ -684,7 +767,9 @@ function ScheduleSettingsPage() {
                 <button
                   type="button"
                   className="schedule-settings__telegram-button"
-                  onClick={handleConnectTelegram}
+                  onClick={
+                    handleConnectTelegram
+                  }
                 >
                   {telegramConnected
                     ? "Переподключить Telegram"
@@ -695,8 +780,12 @@ function ScheduleSettingsPage() {
                   <button
                     type="button"
                     className="schedule-settings__telegram-button"
-                    onClick={handleToggleTelegramNotifications}
-                    disabled={isSavingTelegram}
+                    onClick={
+                      handleToggleTelegramNotifications
+                    }
+                    disabled={
+                      isSavingTelegram
+                    }
                   >
                     {telegramNotificationsEnabled
                       ? "Отключить уведомления"

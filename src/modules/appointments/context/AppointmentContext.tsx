@@ -42,6 +42,10 @@ export type Appointment = {
   comment?: string;
   photos?: string[];
 
+  consentConfirmed?: boolean;
+  consentConfirmedAt?: string;
+  consentText?: string;
+
   source?: "booking" | "history";
 
   createdByUid?: string;

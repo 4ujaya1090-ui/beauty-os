@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import GlassCard from "../../../shared/components/GlassCard/GlassCard";
+import TextArea from "../../../shared/components/TextArea/TextArea";
 
 import type { Procedure } from "../../context/ProcedureContext";
 
@@ -23,9 +24,20 @@ function ProcedureCard({
   const [duration, setDuration] = useState(String(procedure.duration));
   const [price, setPrice] = useState(String(procedure.price));
 
+  const [description, setDescription] = useState(
+    procedure.description
+  );
+  const [contraindications, setContraindications] = useState(
+    procedure.contraindications
+  );
+  const [reactions, setReactions] = useState(procedure.reactions);
+  const [recommendations, setRecommendations] = useState(
+    procedure.recommendations
+  );
+  
   function handleSave() {
     if (!name.trim() || !duration || !price) {
-      window.alert("Заполните все поля");
+      window.alert("Заполните все обязательные поля");
       return;
     }
 
@@ -34,6 +46,10 @@ function ProcedureCard({
       name: name.trim(),
       duration: Number(duration),
       price: Number(price),
+      description: description.trim(),
+      contraindications: contraindications.trim(),
+      reactions: reactions.trim(),
+      recommendations: recommendations.trim(),
     });
 
     setIsEditing(false);
@@ -43,6 +59,12 @@ function ProcedureCard({
     setName(procedure.name);
     setDuration(String(procedure.duration));
     setPrice(String(procedure.price));
+
+    setDescription(procedure.description);
+    setContraindications(procedure.contraindications);
+    setReactions(procedure.reactions);
+    setRecommendations(procedure.recommendations);
+
     setIsEditing(false);
   }
 
@@ -79,6 +101,34 @@ function ProcedureCard({
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="Цена, сум"
+          />
+
+          <TextArea
+            label="Описание"
+            placeholder="Что представляет собой процедура"
+            value={description}
+            onChange={setDescription}
+          />
+
+          <TextArea
+            label="Противопоказания"
+            placeholder="Кому процедура не рекомендуется"
+            value={contraindications}
+            onChange={setContraindications}
+          />
+
+          <TextArea
+            label="Возможные реакции"
+            placeholder="Какие реакции могут возникнуть после процедуры"
+            value={reactions}
+            onChange={setReactions}
+          />
+
+          <TextArea
+            label="Рекомендации"
+            placeholder="Что рекомендуется до и после процедуры"
+            value={recommendations}
+            onChange={setRecommendations}
           />
 
           <div className="procedure-card__actions">

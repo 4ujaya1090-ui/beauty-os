@@ -3,6 +3,7 @@ import { useState } from "react";
 import MainLayout from "../../../../layouts/MainLayout/MainLayout";
 import SectionCard from "../../../shared/components/SectionCard/SectionCard";
 import PrimaryButton from "../../../shared/components/PrimaryButton/PrimaryButton";
+import TextArea from "../../../shared/components/TextArea/TextArea";
 import ProcedureCard from "../../components/ProcedureCard/ProcedureCard";
 
 import { useProcedures } from "../../context/ProcedureContext";
@@ -10,8 +11,13 @@ import { useProcedures } from "../../context/ProcedureContext";
 import "./ProceduresPage.css";
 
 function ProceduresPage() {
-  const { procedures, loading, addProcedure, updateProcedure, deleteProcedure } =
-    useProcedures();
+  const {
+    procedures,
+    loading,
+    addProcedure,
+    updateProcedure,
+    deleteProcedure,
+  } = useProcedures();
 
   const [isAdding, setIsAdding] = useState(false);
 
@@ -19,9 +25,15 @@ function ProceduresPage() {
   const [duration, setDuration] = useState("");
   const [price, setPrice] = useState("");
 
+  const [description, setDescription] = useState("");
+  const [contraindications, setContraindications] = useState("");
+  const [reactions, setReactions] = useState("");
+  const [recommendations, setRecommendations] = useState("");
+  
+
   function handleAdd() {
     if (!name.trim() || !duration || !price) {
-      window.alert("Заполните все поля");
+      window.alert("Заполните все обязательные поля");
       return;
     }
 
@@ -29,11 +41,30 @@ function ProceduresPage() {
       name: name.trim(),
       duration: Number(duration),
       price: Number(price),
+      description: description.trim(),
+      contraindications: contraindications.trim(),
+      reactions: reactions.trim(),
+      recommendations: recommendations.trim(),
     });
 
     setName("");
     setDuration("");
     setPrice("");
+    setDescription("");
+    setContraindications("");
+    setReactions("");
+    setRecommendations("");
+    setIsAdding(false);
+  }
+
+  function handleCancelAdd() {
+    setName("");
+    setDuration("");
+    setPrice("");
+    setDescription("");
+    setContraindications("");
+    setReactions("");
+    setRecommendations("");
     setIsAdding(false);
   }
 
@@ -66,12 +97,42 @@ function ProceduresPage() {
                 placeholder="Цена, сум"
               />
 
+              <TextArea
+                label="Описание"
+                placeholder="Что представляет собой процедура"
+                value={description}
+                onChange={setDescription}
+              />
+
+              <TextArea
+                label="Противопоказания"
+                placeholder="Кому процедура не рекомендуется"
+                value={contraindications}
+                onChange={setContraindications}
+              />
+
+              <TextArea
+                label="Возможные реакции"
+                placeholder="Какие реакции могут возникнуть после процедуры"
+                value={reactions}
+                onChange={setReactions}
+              />
+
+              <TextArea
+                label="Рекомендации"
+                placeholder="Что рекомендуется до и после процедуры"
+                value={recommendations}
+                onChange={setRecommendations}
+              />
+
               <div className="procedures-page__form-actions">
-                <PrimaryButton onClick={handleAdd}>Сохранить</PrimaryButton>
+                <PrimaryButton onClick={handleAdd}>
+                  Сохранить
+                </PrimaryButton>
 
                 <button
                   className="procedures-page__cancel"
-                  onClick={() => setIsAdding(false)}
+                  onClick={handleCancelAdd}
                 >
                   Отмена
                 </button>

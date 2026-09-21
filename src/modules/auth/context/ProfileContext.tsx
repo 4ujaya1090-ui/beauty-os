@@ -92,6 +92,7 @@ export type Profile = {
   specialization: string;
   workingHours?: WorkingHours;
   medicalCardLabels?: MedicalCardLabels;
+  consentTemplate?: string;
 };
 
 type ProfileContextType = {

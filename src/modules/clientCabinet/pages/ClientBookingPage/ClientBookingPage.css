@@ -62,3 +62,149 @@
     color:white;
     border-color:var(--color-primary);
 }
+/* =========================
+   Procedure information
+   ========================= */
+
+.client-booking__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  margin-bottom: 18px;
+}
+
+.client-booking__info-button {
+  width: 100%;
+  min-height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 11px 14px;
+
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+
+  background: rgba(255, 255, 255, 0.32);
+  color: var(--color-text);
+
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.client-booking__info-button:hover {
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.client-booking__info-button:active {
+  transform: scale(0.99);
+}
+
+.client-booking__info-button span:last-child {
+  flex-shrink: 0;
+
+  margin-left: 12px;
+
+  font-size: 15px;
+  opacity: 0.65;
+}
+
+.client-booking__info-content {
+  padding: 12px 14px;
+
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.18);
+
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.6;
+
+  white-space: pre-line;
+}
+
+
+/* =========================
+   Consent
+   ========================= */
+
+.client-booking__consent {
+  padding: 14px;
+
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.client-booking__consent-text {
+  max-height: 360px;
+
+  overflow-y: auto;
+
+  padding-right: 8px;
+
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.6;
+
+  white-space: pre-line;
+}
+
+.client-booking__consent-text::-webkit-scrollbar {
+  width: 5px;
+}
+
+.client-booking__consent-text::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.client-booking__consent-text::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(80, 70, 65, 0.25);
+}
+
+.client-booking__checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin-top: 16px;
+  padding-top: 14px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+
+  cursor: pointer;
+
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.client-booking__checkbox input {
+  flex-shrink: 0;
+
+  width: 18px;
+  height: 18px;
+
+  margin: 2px 0 0;
+
+  cursor: pointer;
+  accent-color: var(--color-text);
+}
+
+.client-booking__checkbox input:disabled {
+  cursor: default;
+}
