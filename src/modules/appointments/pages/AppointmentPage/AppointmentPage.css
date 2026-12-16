@@ -47,3 +47,58 @@
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(205, 183, 167, 0.18);
 }
+
+.appointment-page__selected-procedures {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -4px 0 16px;
+}
+
+.appointment-page__selected-procedure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.appointment-page__selected-procedure-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.appointment-page__selected-procedure-info span,
+.appointment-page__procedure-totals {
+  color: var(--color-text-light);
+}
+
+.appointment-page__remove-procedure {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.appointment-page__procedure-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 2px;
+  font-weight: 600;
+}
+
+.appointment-page__procedure-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

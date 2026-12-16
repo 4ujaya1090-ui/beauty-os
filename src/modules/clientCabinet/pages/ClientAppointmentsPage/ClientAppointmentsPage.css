@@ -28,19 +28,11 @@
     gap:4px;
 }
 
-.client-appointments-item__cancel{
+.client-appointments-item__notice{
     flex-shrink:0;
-
-    padding:8px 14px;
-
-    border:1px solid rgba(224,163,163,.45);
-    border-radius:14px;
-
-    background:rgba(224,163,163,.2);
-    color:var(--color-text);
-
     font-size:13px;
-    cursor:pointer;
+    color:var(--color-text-light);
+    text-align:right;
 }
 
 .client-appointments-item__date{

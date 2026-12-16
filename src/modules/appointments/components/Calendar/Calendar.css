@@ -252,3 +252,56 @@
     height: 34px;
   }
 }
+.calendar-preview {
+  position: absolute;
+  z-index: 20;
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(320px, calc(100vh - 24px));
+  overflow: hidden;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  color: var(--color-text);
+}
+
+.calendar-preview__title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.calendar-preview__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.calendar-preview__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 13px;
+}
+
+.calendar-preview__item strong {
+  font-size: 14px;
+}
+
+.calendar-preview__procedure,
+.calendar-preview__duration {
+  color: var(--color-text-light);
+}
+
+.calendar-preview__procedure {
+  overflow-wrap: anywhere;
+}

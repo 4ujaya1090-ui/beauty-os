@@ -65,7 +65,10 @@ function ClientsPage() {
     }
 
     const clientAppointments = appointments.filter(
-      (appointment) => appointment.clientId === client.id
+      (appointment) =>
+        appointment.clientId === client.id &&
+        appointment.status !== "cancelled" &&
+        appointment.source !== "history"
     );
 
     const hasUpcomingAppointment = clientAppointments.some((appointment) => {

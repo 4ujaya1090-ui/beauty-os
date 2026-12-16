@@ -16,8 +16,8 @@ import {
   onSnapshot,
   addDoc,
   updateDoc,
-  deleteDoc,
   doc,
+  runTransaction,
   arrayUnion,
   arrayRemove,
   query,
@@ -25,6 +25,7 @@ import {
 } from "firebase/firestore";
 
 import { db } from "../../../firebase/config";
+import type { AppointmentProcedureSnapshot } from "../utils/appointmentProcedures";
 
 import { useProfile } from "../../auth/context/ProfileContext";
 import { useRole } from "../../auth/context/RoleContext";
@@ -35,6 +36,8 @@ export type Appointment = {
 
   procedure: string;
   duration: number;
+  procedures?: AppointmentProcedureSnapshot[];
+  totalPrice?: number | null;
 
   date: string;
   time: string;
@@ -50,6 +53,10 @@ export type Appointment = {
 
   createdByUid?: string;
   specialistNotificationSent?: boolean;
+  status?: "scheduled" | "cancelled" | "completed";
+  cancelledAt?: string;
+  cancelledBy?: "client" | "specialist";
+  cancellationReason?: string;
 };
 
 type NewAppointment = Omit<Appointment, "id">;
@@ -74,6 +81,8 @@ type AppointmentContextType = {
   deleteAppointment: (
     id: string
   ) => Promise<void>;
+
+  cancelAppointment: (id: string, reason?: string) => Promise<void>;
 
   addPhoto: (
     appointmentId: string,
@@ -170,6 +179,7 @@ export function AppointmentProvider({
                     Appointment,
                     "id"
                   >),
+                  status: docSnap.data().status ?? (docSnap.data().source === "history" ? "completed" : "scheduled"),
                 })
               );
 
@@ -222,6 +232,7 @@ export function AppointmentProvider({
                     Appointment,
                     "id"
                   >),
+                  status: docSnap.data().status ?? (docSnap.data().source === "history" ? "completed" : "scheduled"),
                 })
               );
 
@@ -290,6 +301,7 @@ export function AppointmentProvider({
       isClientBooking
         ? {
             ...appointment,
+            status: appointment.status ?? (appointment.source === "history" ? "completed" as const : "scheduled" as const),
 
             source: "booking" as const,
 
@@ -299,7 +311,10 @@ export function AppointmentProvider({
             specialistNotificationSent:
               false,
           }
-        : appointment;
+        : {
+            ...appointment,
+            status: appointment.status ?? (appointment.source === "history" ? "completed" as const : "scheduled" as const),
+          };
 
     /*
      * Сначала обязательно сохраняем запись.
@@ -433,13 +448,29 @@ export function AppointmentProvider({
   async function deleteAppointment(
     id: string
   ) {
-    await deleteDoc(
-      doc(
-        db,
-        COLLECTION_NAME,
-        id
-      )
-    );
+    const appointmentRef = doc(db, COLLECTION_NAME, id);
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(appointmentRef);
+      if (snapshot.exists() && snapshot.data().status === "cancelled") {
+        throw new Error("cancelled-appointment-delete-blocked");
+      }
+      if (snapshot.exists()) transaction.delete(appointmentRef);
+    });
+  }
+
+  async function cancelAppointment(id: string, reason = "") {
+    const appointmentRef = doc(db, COLLECTION_NAME, id);
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(appointmentRef);
+      if (!snapshot.exists()) throw new Error("appointment-not-found");
+      if (snapshot.data().status === "cancelled") return;
+      transaction.update(appointmentRef, {
+        status: "cancelled",
+        cancelledAt: new Date().toISOString(),
+        cancelledBy: clientRecord ? "client" : "specialist",
+        cancellationReason: reason.trim(),
+      });
+    });
   }
 
   /*
@@ -532,6 +563,8 @@ export function AppointmentProvider({
           return false;
         }
 
+        if (appointment.status === "cancelled") return false;
+
         if (!appointment.time) {
           return false;
         }
@@ -570,6 +603,7 @@ export function AppointmentProvider({
         addAppointment,
         updateAppointment,
         deleteAppointment,
+        cancelAppointment,
         addPhoto,
         removePhoto,
         getConflict,
