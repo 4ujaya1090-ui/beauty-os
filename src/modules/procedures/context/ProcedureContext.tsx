@@ -33,7 +33,7 @@ type NewProcedure = Omit<Procedure, "id">;
 type ProcedureContextType = {
   procedures: Procedure[];
   loading: boolean;
-  addProcedure: (procedure: NewProcedure) => Promise<void>;
+  addProcedure: (procedure: NewProcedure) => Promise<string>;
   updateProcedure: (procedure: Procedure) => Promise<void>;
   deleteProcedure: (id: string) => Promise<void>;
 };
@@ -80,7 +80,8 @@ export function ProcedureProvider({ children }: ProcedureProviderProps) {
   }, []);
 
   async function addProcedure(procedure: NewProcedure) {
-    await addDoc(collection(db, COLLECTION_NAME), procedure);
+    const created = await addDoc(collection(db, COLLECTION_NAME), procedure);
+    return created.id;
   }
 
   async function updateProcedure(procedure: Procedure) {

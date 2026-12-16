@@ -189,3 +189,10 @@
     color: var(--color-text-light);
     font-size: 12px;
 }
+
+.client-history__cancelled {
+    display: block;
+    margin-top: 3px;
+    color: #9b5555;
+    font-size: 12px;
+}

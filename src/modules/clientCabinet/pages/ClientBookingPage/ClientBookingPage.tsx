@@ -14,6 +14,12 @@ import {
 
 import { useProcedures } from "../../../procedures/context/ProcedureContext";
 import { useAppointments } from "../../../appointments/context/AppointmentContext";
+import {
+  calculateTotalDuration,
+  calculateTotalPrice,
+  formatProcedureSummary,
+  type AppointmentProcedureSnapshot,
+} from "../../../appointments/utils/appointmentProcedures";
 
 import "./ClientBookingPage.css";
 
@@ -70,8 +76,8 @@ function ClientBookingPage() {
     getConflict,
   } = useAppointments();
 
-  const [procedureId, setProcedureId] =
-    useState("");
+  const [selectedProcedures, setSelectedProcedures] =
+    useState<AppointmentProcedureSnapshot[]>([]);
 
   const [date, setDate] =
     useState("");
@@ -88,10 +94,13 @@ function ClientBookingPage() {
   const [isSaving, setIsSaving] =
     useState(false);
 
-  const selectedProcedure =
-    procedures.find(
-      (p) => p.id === procedureId
-    );
+  const totalDuration = calculateTotalDuration(selectedProcedures);
+  const totalPrice = calculateTotalPrice(selectedProcedures);
+  const procedureSummary = formatProcedureSummary(selectedProcedures);
+  const selectedProcedureDetails = selectedProcedures.map((snapshot) => ({
+    snapshot,
+    procedure: procedures.find((procedure) => procedure.id === snapshot.procedureId),
+  }));
 
   const workingHours =
     specialistProfile?.workingHours ??
@@ -115,7 +124,7 @@ function ClientBookingPage() {
       !date ||
       !daySchedule ||
       !daySchedule.enabled ||
-      !selectedProcedure
+      selectedProcedures.length === 0
     ) {
       return [];
     }
@@ -126,8 +135,7 @@ function ClientBookingPage() {
     const endMinutes =
       toMinutes(daySchedule.end);
 
-    const duration =
-      selectedProcedure.duration;
+    const duration = totalDuration;
 
     const now = new Date();
 
@@ -186,10 +194,37 @@ function ClientBookingPage() {
     );
   }
 
+  function renderInfoBlock(
+    key: string,
+    title: string,
+    value: string | undefined,
+    emptyText: string
+  ) {
+    const isOpen = openInfoBlock === key;
+
+    return (
+      <div key={key}>
+        <button
+          type="button"
+          className="client-booking__info-button"
+          onClick={() => toggleInfoBlock(key)}
+        >
+          <span>{title}</span>
+          <span>{isOpen ? "⌃" : "⌄"}</span>
+        </button>
+        {isOpen && (
+          <div className="client-booking__info-content">
+            {value || emptyText}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   async function handleBook() {
     if (
       !clientRecord ||
-      !selectedProcedure ||
+      selectedProcedures.length === 0 ||
       !date ||
       !selectedTime
     ) {
@@ -218,7 +253,7 @@ function ClientBookingPage() {
           date,
           time: selectedTime,
           duration:
-            selectedProcedure.duration,
+            totalDuration,
         });
 
       if (conflict) {
@@ -239,11 +274,11 @@ function ClientBookingPage() {
         clientId:
           clientRecord.id,
 
-        procedure:
-          selectedProcedure.name,
+        procedure: procedureSummary,
 
-        duration:
-          selectedProcedure.duration,
+        duration: totalDuration,
+        procedures: selectedProcedures,
+        totalPrice,
 
         date,
 
@@ -279,11 +314,36 @@ function ClientBookingPage() {
 
             <select
               className="client-booking__select"
-              value={procedureId}
+              value=""
               onChange={(e) => {
-                setProcedureId(
-                  e.target.value
+                const procedure = procedures.find(
+                  (item) => item.id === e.target.value
                 );
+
+                if (!procedure) return;
+
+                const alreadySelected = selectedProcedures.some(
+                  (item) => item.procedureId === procedure.id
+                );
+
+                if (
+                  alreadySelected &&
+                  !window.confirm(
+                    `Процедура «${procedure.name}» уже выбрана. Добавить её повторно?`
+                  )
+                ) {
+                  return;
+                }
+
+                setSelectedProcedures((current) => [
+                  ...current,
+                  {
+                    procedureId: procedure.id,
+                    name: procedure.name,
+                    duration: procedure.duration,
+                    price: procedure.price,
+                  },
+                ]);
 
                 setSelectedTime("");
 
@@ -300,7 +360,7 @@ function ClientBookingPage() {
                 value=""
                 disabled
               >
-                Выберите процедуру
+                Выберите процедуру для добавления
               </option>
 
               {procedures.map(
@@ -324,124 +384,56 @@ function ClientBookingPage() {
             </select>
           </div>
 
-          {selectedProcedure && (
+          {selectedProcedures.length > 0 && (
+            <div className="client-booking__selected">
+              <div className="client-booking__selected-list">
+                {selectedProcedureDetails.map(({ snapshot }, index) => (
+                  <div
+                    className="client-booking__selected-item"
+                    key={String(snapshot.procedureId ?? snapshot.name) + "-" + index}
+                  >
+                    <div className="client-booking__selected-main">
+                      <strong>{snapshot.name}</strong>
+                      <span>{snapshot.duration} {"\u043c\u0438\u043d"}</span>
+                      <span>{snapshot.price === null ? "\u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c \u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u0430" : snapshot.price + " \u0441\u0443\u043c"}</span>
+                    </div>
+                    <button
+                      className="client-booking__remove"
+                      type="button"
+                      aria-label={"\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0440\u043e\u0446\u0435\u0434\u0443\u0440\u0443 " + snapshot.name}
+                      onClick={() => {
+                        setSelectedProcedures((current) => current.filter((_, itemIndex) => itemIndex !== index));
+                        setSelectedTime("");
+                        setConsentConfirmed(false);
+                        setOpenInfoBlock(null);
+                      }}
+                    >
+                      {"\u0423\u0434\u0430\u043b\u0438\u0442\u044c"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="client-booking__totals">
+                <span>{"\u041e\u0431\u0449\u0430\u044f \u0434\u043b\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c:"} {totalDuration} {"\u043c\u0438\u043d"}</span>
+                <strong>{"\u041e\u0431\u0449\u0430\u044f \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c:"} {totalPrice === null ? "\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u0430" : totalPrice + " \u0441\u0443\u043c"}</strong>
+              </div>
+            </div>
+          )}
+
+          {selectedProcedures.length > 0 && (
             <div className="client-booking__info">
-              <button
-                type="button"
-                className="client-booking__info-button"
-                onClick={() =>
-                  toggleInfoBlock(
-                    "description"
-                  )
-                }
-              >
-                <span>
-                  Описание процедуры
-                </span>
-
-                <span>
-                  {openInfoBlock ===
-                  "description"
-                    ? "⌃"
-                    : "⌄"}
-                </span>
-              </button>
-
-              {openInfoBlock ===
-                "description" && (
-                <div className="client-booking__info-content">
-                  {selectedProcedure.description ||
-                  "Информация о процедуре пока не добавлена."}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="client-booking__info-button"
-                onClick={() =>
-                  toggleInfoBlock(
-                    "contraindications"
-                  )
-                }
-              >
-                <span>
-                  Противопоказания
-                </span>
-
-                <span>
-                  {openInfoBlock ===
-                  "contraindications"
-                    ? "⌃"
-                    : "⌄"}
-                </span>
-              </button>
-
-              {openInfoBlock ===
-                "contraindications" && (
-                <div className="client-booking__info-content">
-                  {selectedProcedure.contraindications ||
-                  "Информация о противопоказаниях пока не добавлена."}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="client-booking__info-button"
-                onClick={() =>
-                  toggleInfoBlock(
-                    "reactions"
-                  )
-                }
-              >
-                <span>
-                  Возможные реакции
-                </span>
-
-                <span>
-                  {openInfoBlock ===
-                  "reactions"
-                    ? "⌃"
-                    : "⌄"}
-                </span>
-              </button>
-
-              {openInfoBlock ===
-                "reactions" && (
-                <div className="client-booking__info-content">
-                  {selectedProcedure.reactions ||
-                  "Информация о возможных реакциях пока не добавлена."}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="client-booking__info-button"
-                onClick={() =>
-                  toggleInfoBlock(
-                    "recommendations"
-                  )
-                }
-              >
-                <span>
-                  Рекомендации
-                </span>
-
-                <span>
-                  {openInfoBlock ===
-                  "recommendations"
-                    ? "⌃"
-                    : "⌄"}
-                </span>
-              </button>
-
-              {openInfoBlock ===
-                "recommendations" && (
-                <div className="client-booking__info-content">
-                  {selectedProcedure.recommendations ||
-                  "Рекомендации пока не добавлены."}
-                </div>
-              )}
-
+              {selectedProcedureDetails.map(({ snapshot, procedure }, index) => (
+                <section
+                  className="client-booking__procedure-info"
+                  key={String(snapshot.procedureId ?? snapshot.name) + "-info-" + index}
+                >
+                  <h3>{snapshot.name}</h3>
+                  {renderInfoBlock("description-" + index, "\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u043f\u0440\u043e\u0446\u0435\u0434\u0443\u0440\u044b", procedure?.description, "\u0418\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f \u043e \u043f\u0440\u043e\u0446\u0435\u0434\u0443\u0440\u0435 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430.")}
+                  {renderInfoBlock("contraindications-" + index, "\u041f\u0440\u043e\u0442\u0438\u0432\u043e\u043f\u043e\u043a\u0430\u0437\u0430\u043d\u0438\u044f", procedure?.contraindications, "\u0418\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f \u043e \u043f\u0440\u043e\u0442\u0438\u0432\u043e\u043f\u043e\u043a\u0430\u0437\u0430\u043d\u0438\u044f\u0445 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430.")}
+                  {renderInfoBlock("reactions-" + index, "\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u044b\u0435 \u0440\u0435\u0430\u043a\u0446\u0438\u0438", procedure?.reactions, "\u0418\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f \u043e \u0432\u043e\u0437\u043c\u043e\u0436\u043d\u044b\u0445 \u0440\u0435\u0430\u043a\u0446\u0438\u044f\u0445 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430.")}
+                  {renderInfoBlock("recommendations-" + index, "\u0420\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0430\u0446\u0438\u0438", procedure?.recommendations, "\u0420\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0430\u0446\u0438\u0438 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b.")}
+                </section>
+              ))}
               <button
                 type="button"
                 className="client-booking__info-button"
@@ -529,14 +521,14 @@ function ClientBookingPage() {
           </div>
 
           {date &&
-            !selectedProcedure && (
+            selectedProcedures.length === 0 && (
               <p className="client-booking__hint">
                 Сначала выберите процедуру.
               </p>
             )}
 
           {date &&
-            selectedProcedure &&
+            selectedProcedures.length > 0 &&
             specialistLoading && (
               <p className="client-booking__hint">
                 Загрузка расписания...
@@ -544,7 +536,7 @@ function ClientBookingPage() {
             )}
 
           {date &&
-            selectedProcedure &&
+            selectedProcedures.length > 0 &&
             !specialistLoading &&
             daySchedule &&
             !daySchedule.enabled && (
@@ -554,7 +546,7 @@ function ClientBookingPage() {
             )}
 
           {date &&
-            selectedProcedure &&
+            selectedProcedures.length > 0 &&
             !specialistLoading &&
             daySchedule?.enabled && (
               <div className="client-booking__field">
@@ -600,6 +592,7 @@ function ClientBookingPage() {
           onClick={handleBook}
           disabled={
             isSaving ||
+            selectedProcedures.length === 0 ||
             !selectedTime ||
             !consentConfirmed
           }

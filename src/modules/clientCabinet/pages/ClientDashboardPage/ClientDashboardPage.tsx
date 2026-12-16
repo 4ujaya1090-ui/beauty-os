@@ -15,6 +15,10 @@ import {
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useRole } from "../../../auth/context/RoleContext";
 import { useAppointments } from "../../../appointments/context/AppointmentContext";
+import {
+  getAppointmentProcedureSummary,
+  getAppointmentTotalDuration,
+} from "../../../appointments/utils/appointmentProcedures";
 import { useArticles } from "../../../articles/context/ArticleContext";
 
 import "./ClientDashboardPage.css";
@@ -179,13 +183,16 @@ function ClientDashboardPage() {
     appointments.filter(
       (appointment) =>
         appointment.clientId ===
-        clientRecord.id
+          clientRecord.id &&
+          appointment.status !== "cancelled"
     );
 
   const upcomingAppointments =
     [...myAppointments]
       .filter(
         (appointment) =>
+          appointment.source !== "history" &&
+          appointment.status !== "cancelled" &&
           new Date(
             `${appointment.date}T${appointment.time}`
           ) >= now
@@ -325,7 +332,7 @@ function ClientDashboardPage() {
                     nextAppointment.date
                   )}{" "}
                   · {nextAppointment.time} —{" "}
-                  {nextAppointment.procedure}
+                  {getAppointmentProcedureSummary(nextAppointment)} · {getAppointmentTotalDuration(nextAppointment)} мин
                 </p>
 
                 {upcomingAppointments.length >
@@ -401,9 +408,7 @@ function ClientDashboardPage() {
                       </span>
 
                       <span>
-                        {
-                          appointment.procedure
-                        }
+                        {getAppointmentProcedureSummary(appointment)}
                       </span>
                     </div>
                   )

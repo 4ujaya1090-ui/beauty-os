@@ -19,6 +19,10 @@ import {
 } from "../../../appointments/context/AppointmentContext";
 
 import AppointmentPhotos from "../../../appointments/components/AppointmentPhotos/AppointmentPhotos";
+import {
+  getAppointmentProcedureSummary,
+  getAppointmentTotalDuration,
+} from "../../../appointments/utils/appointmentProcedures";
 
 import "./ClientProfilePage.css";
 
@@ -123,6 +127,10 @@ function ClientProfilePage() {
         )
       );
 
+  const cancelledAppointments = clientHistory.filter(
+    (appointment) => appointment.status === "cancelled"
+  );
+
   function handleEditAppointment(
     appointmentId: string
   ) {
@@ -143,7 +151,7 @@ function ClientProfilePage() {
     navigate("/appointment");
   }
 
-  function handleDeleteAppointment(
+  async function handleDeleteAppointment(
     appointmentId: string
   ) {
     if (
@@ -154,9 +162,16 @@ function ClientProfilePage() {
       return;
     }
 
-    deleteAppointment(
-      appointmentId
-    );
+    try {
+      await deleteAppointment(appointmentId);
+    } catch (error) {
+      console.error("Не удалось удалить запись:", error);
+      window.alert(
+        error instanceof Error && error.message === "cancelled-appointment-delete-blocked"
+          ? "Отменённую запись нельзя удалить: она сохраняется в истории клиента."
+          : "Не удалось удалить запись. Запись сохранена. Проверьте соединение и попробуйте ещё раз."
+      );
+    }
   }
 
   async function handleAddHistory(
@@ -174,12 +189,21 @@ function ClientProfilePage() {
     setHistorySaving(true);
 
     try {
+      const parsedHistoryDuration = Number(historyDuration);
+      const safeHistoryDuration =
+        Number.isFinite(parsedHistoryDuration) && parsedHistoryDuration >= 0
+          ? parsedHistoryDuration
+          : 0;
       const historyEntry = {
         clientId: clientId,
-        procedure:
-          historyProcedure.trim(),
-        duration:
-          Number(historyDuration) || 0,
+        procedure: historyProcedure.trim(),
+        duration: safeHistoryDuration,
+        procedures: [{
+          name: historyProcedure.trim(),
+          duration: safeHistoryDuration,
+          price: null,
+        }],
+        totalPrice: null,
         date: historyDate,
         time: "",
         source: "history" as const,
@@ -246,6 +270,8 @@ function ClientProfilePage() {
         <ClientInfoPanel
           client={selectedClient}
         />
+
+        <p>Отмен записей: {cancelledAppointments.length}</p>
 
         <MedicalCard
           client={selectedClient}
@@ -441,13 +467,11 @@ function ClientProfilePage() {
                           </span>
 
                           <span className="client-history__procedure">
-                            {
-                              appointment.procedure
-                            }
+                            {getAppointmentProcedureSummary(appointment)}
 
-                            {appointment.duration >
+                            {getAppointmentTotalDuration(appointment) >
                             0
-                              ? ` · ${appointment.duration} мин`
+                              ? ` · ${getAppointmentTotalDuration(appointment)} мин`
                               : ""}
                           </span>
 
@@ -456,6 +480,14 @@ function ClientProfilePage() {
                             <span className="client-history__history-label">
                               Историческая
                               запись
+                            </span>
+                          )}
+
+                          {appointment.status === "cancelled" && (
+                            <span className="client-history__cancelled">
+                              Отменена {appointment.cancelledAt ? new Date(appointment.cancelledAt).toLocaleString("ru-RU") : ""}
+                              {appointment.cancelledBy && ` · ${appointment.cancelledBy === "client" ? "клиентом" : "специалистом"}`}
+                              {appointment.cancellationReason && ` · Причина: ${appointment.cancellationReason}`}
                             </span>
                           )}
 

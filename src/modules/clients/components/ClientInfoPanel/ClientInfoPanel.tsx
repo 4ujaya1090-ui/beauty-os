@@ -8,6 +8,10 @@ import { useClients } from "../../context/ClientContext";
 import { useAppointments } from "../../../appointments/context/AppointmentContext";
 
 import type { Client } from "../../context/ClientContext";
+import {
+  getAppointmentProcedureSummary,
+  getAppointmentTotalDuration,
+} from "../../../appointments/utils/appointmentProcedures";
 
 import "./ClientInfoPanel.css";
 
@@ -95,13 +99,14 @@ function ClientInfoPanel({
     appointments.filter(
       (appointment) =>
         appointment.clientId ===
-        client.id
+          client.id && appointment.status !== "cancelled"
     );
 
   const nextAppointment =
     [...clientAppointments]
       .filter(
         (appointment) =>
+          appointment.source !== "history" &&
           appointment.time &&
           new Date(
             `${appointment.date}T${appointment.time}`
@@ -256,7 +261,7 @@ function ClientInfoPanel({
 
           {lastAppointment && (
             <span>
-              {lastAppointment.procedure}
+              {getAppointmentProcedureSummary(lastAppointment)}
             </span>
           )}
         </div>
@@ -274,6 +279,11 @@ function ClientInfoPanel({
                 )
               : "Не назначена"}
           </strong>
+          {nextAppointment && (
+            <span>
+              {getAppointmentProcedureSummary(nextAppointment)} · {getAppointmentTotalDuration(nextAppointment)} мин
+            </span>
+          )}
         </div>
 
         <PrimaryButton

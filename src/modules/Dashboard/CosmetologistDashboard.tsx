@@ -7,6 +7,7 @@ import QuickActions from "../shared/components/QuickActions/QuickActions";
 import { useAppointments } from "../appointments/context/AppointmentContext";
 import { useClients } from "../clients/context/ClientContext";
 import { useArticles } from "../articles/context/ArticleContext";
+import { getAppointmentProcedureSummary } from "../appointments/utils/appointmentProcedures";
 
 import "./CosmetologistDashboard.css";
 
@@ -20,6 +21,8 @@ function CosmetologistDashboard() {
   const now = new Date();
 
   const nextAppointment = [...appointments]
+    .filter((a) => a.status !== "cancelled")
+    .filter((a) => a.source !== "history")
     .filter((a) => new Date(`${a.date}T${a.time}`) >= now)
     .sort(
       (a, b) =>
@@ -39,7 +42,7 @@ function toLocalIsoDate(d: Date) {
 }
 
 const todayIso = toLocalIsoDate(now);
-const todayCount = appointments.filter((a) => a.date === todayIso).length;
+const todayCount = appointments.filter((a) => a.date === todayIso && a.status !== "cancelled").length;
 const totalBonuses = clients.reduce((sum, client) => sum + client.bonus, 0);
   return (
     <>
@@ -50,7 +53,7 @@ const totalBonuses = clients.reduce((sum, client) => sum + client.bonus, 0);
 
         {nextAppointment ? (
           <p className="next-empty">
-            {nextClient?.name ?? "Клиент"} · {nextAppointment.procedure} ·{" "}
+            {nextClient?.name ?? "Клиент"} · {getAppointmentProcedureSummary(nextAppointment)} ·{" "}
             {nextAppointment.time}
           </p>
         ) : (

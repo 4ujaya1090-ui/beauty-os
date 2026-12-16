@@ -3,6 +3,10 @@ import SectionCard from "../../../shared/components/SectionCard/SectionCard";
 
 import { useRole } from "../../../auth/context/RoleContext";
 import { useAppointments } from "../../../appointments/context/AppointmentContext";
+import {
+  getAppointmentProcedureSummary,
+  getAppointmentTotalDuration,
+} from "../../../appointments/utils/appointmentProcedures";
 
 import "./ClientAppointmentsPage.css";
 
@@ -18,7 +22,7 @@ function formatDate(isoDate: string) {
 
 function ClientAppointmentsPage() {
   const { clientRecord } = useRole();
-  const { appointments, deleteAppointment } = useAppointments();
+  const { appointments } = useAppointments();
 
   if (!clientRecord) {
     return null;
@@ -28,33 +32,14 @@ function ClientAppointmentsPage() {
 
   const upcoming = appointments
     .filter((a) => a.clientId === clientRecord.id)
+    .filter((a) => a.status !== "cancelled")
+    .filter((a) => a.source !== "history")
     .filter((a) => new Date(`${a.date}T${a.time}`) >= now)
     .sort(
       (a, b) =>
         new Date(`${a.date}T${a.time}`).getTime() -
         new Date(`${b.date}T${b.time}`).getTime()
     );
-
-  async function handleCancel(
-  appointmentId: string
-) {
-  if (!window.confirm("Отменить эту запись?")) {
-    return;
-  }
-
-  try {
-    await deleteAppointment(appointmentId);
-  } catch (error) {
-    console.error(
-      "Не удалось отменить запись:",
-      error
-    );
-
-    window.alert(
-      "Не удалось отменить запись. Возможно, нет доступа или произошла ошибка соединения."
-    );
-  }
-}
 
   return (
     <MainLayout>
@@ -72,16 +57,13 @@ function ClientAppointmentsPage() {
                     </span>
 
                     <span className="client-appointments-item__procedure">
-                      {a.procedure} · {a.duration} мин
+                      {getAppointmentProcedureSummary(a)} · {getAppointmentTotalDuration(a)} мин
                     </span>
                   </div>
 
-                  <button
-                    className="client-appointments-item__cancel"
-                    onClick={() => handleCancel(a.id)}
-                  >
-                    Отменить
-                  </button>
+                  <p className="client-appointments-item__notice" role="status">
+                    Самостоятельная отмена временно недоступна. Чтобы отменить запись, свяжитесь со специалистом.
+                  </p>
                 </div>
               ))}
             </div>
