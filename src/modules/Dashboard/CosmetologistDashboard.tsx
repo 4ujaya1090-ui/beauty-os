@@ -3,6 +3,7 @@ import Header from "../shared/components/Header/Header";
 import GlassCard from "../shared/components/GlassCard/GlassCard";
 import StatCard from "../shared/components/StatCard/StatCard";
 import QuickActions from "../shared/components/QuickActions/QuickActions";
+import RegistrationRequestsWidget from "./RegistrationRequestsWidget";
 
 import { useAppointments } from "../appointments/context/AppointmentContext";
 import { useClients } from "../clients/context/ClientContext";
@@ -60,6 +61,8 @@ const totalBonuses = clients.reduce((sum, client) => sum + client.bonus, 0);
           <p className="next-empty">Свободно.</p>
         )}
       </GlassCard>
+
+      <RegistrationRequestsWidget />
 
       <section className="stats">
         <StatCard title="Сегодня" value={String(todayCount)} />

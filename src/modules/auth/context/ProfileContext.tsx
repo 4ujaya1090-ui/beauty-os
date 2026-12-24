@@ -122,6 +122,8 @@ export function ProfileProvider({
     setProfile,
   ] = useState<Profile | null>(null);
 
+  const [profileUid, setProfileUid] = useState<string | null>(null);
+
   const [
     loading,
     setLoading,
@@ -130,31 +132,43 @@ export function ProfileProvider({
   useEffect(() => {
     if (!user) {
       setProfile(null);
+      setProfileUid(null);
       setLoading(false);
       return;
     }
 
+    const uid = user.uid;
+    let active = true;
     setLoading(true);
+    setProfileUid(null);
 
     const unsubscribe =
       onSnapshot(
         doc(
           db,
           COLLECTION_NAME,
-          user.uid
+          uid
         ),
         (snap) => {
+          if (!active) {
+            return;
+          }
+
           setProfile(
             snap.exists()
               ? (snap.data() as Profile)
               : null
           );
 
+          setProfileUid(uid);
           setLoading(false);
         }
       );
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [user]);
 
   async function saveProfile(
@@ -174,11 +188,14 @@ export function ProfileProvider({
     );
   }
 
+  const currentUid = user?.uid;
+  const profileMatchesUser = currentUid !== undefined && profileUid === currentUid;
+
   return (
     <ProfileContext.Provider
       value={{
-        profile,
-        loading,
+        profile: profileMatchesUser ? profile : null,
+        loading: user ? !profileMatchesUser || loading : false,
         saveProfile,
       }}
     >

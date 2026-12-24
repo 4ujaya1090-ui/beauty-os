@@ -1,0 +1,49 @@
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.register-card--message {
+  text-align: center;
+}
+
+.register-title {
+  font-size: 28px;
+  text-align: center;
+}
+
+.register-description {
+  color: var(--color-text-light);
+  text-align: center;
+}
+
+.register-error {
+  color: #b64545;
+  font-size: 14px;
+  text-align: center;
+}
+
+.register-login-link {
+  color: var(--color-text-light);
+  font-size: 14px;
+  text-align: center;
+}
+
+.register-page__status {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}

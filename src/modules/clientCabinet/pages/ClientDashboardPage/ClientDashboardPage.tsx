@@ -46,6 +46,20 @@ function formatDate(isoDate: string) {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+function formatAppointmentCount(count: number) {
+  const last = count % 10;
+  const lastTwo = count % 100;
+  const noun = lastTwo >= 11 && lastTwo <= 14
+    ? "записей"
+    : last === 1
+      ? "запись"
+      : last >= 2 && last <= 4
+        ? "записи"
+        : "записей";
+
+  return `${count} ${noun}`;
+}
+
 function ClientDashboardPage() {
   const navigate = useNavigate();
 
@@ -192,7 +206,7 @@ function ClientDashboardPage() {
       .filter(
         (appointment) =>
           appointment.source !== "history" &&
-          appointment.status !== "cancelled" &&
+          (appointment.status ?? "scheduled") === "scheduled" &&
           new Date(
             `${appointment.date}T${appointment.time}`
           ) >= now
@@ -275,49 +289,6 @@ function ClientDashboardPage() {
           </button>
         </div>
 
-        <GlassCard>
-          <div className="client-dashboard__telegram">
-            <p className="client-dashboard__telegram-label">
-              Уведомления с Telegram
-            </p>
-
-            <button
-              className="client-dashboard__telegram-button"
-              onClick={
-                telegramConnected
-                  ? handleTelegramDisconnect
-                  : handleTelegramConnect
-              }
-              disabled={telegramLoading}
-            >
-              {telegramLoading
-                ? "Проверка..."
-                : telegramConnected
-                  ? "Отключить"
-                  : "Подключить"}
-            </button>
-          </div>
-        </GlassCard>
-
-        <GlassCard>
-          <p className="client-dashboard__bonus-label">
-            Ваши бонусы
-          </p>
-
-          <h2 className="client-dashboard__bonus-value">
-            {clientRecord.bonus}
-          </h2>
-        </GlassCard>
-
-        <button
-          className="client-dashboard__book"
-          onClick={() =>
-            navigate("/my/booking")
-          }
-        >
-          + Записаться на приём
-        </button>
-
         <div
           className="client-dashboard__clickable"
           onClick={() =>
@@ -327,21 +298,18 @@ function ClientDashboardPage() {
           <SectionCard title="Мои записи">
             {nextAppointment ? (
               <>
-                <p>
-                  {formatDate(
-                    nextAppointment.date
-                  )}{" "}
-                  · {nextAppointment.time} —{" "}
-                  {getAppointmentProcedureSummary(nextAppointment)} · {getAppointmentTotalDuration(nextAppointment)} мин
-                </p>
+                <div className="client-dashboard__appointment-summary">
+                  <p className="client-dashboard__appointment-date">
+                    {formatDate(nextAppointment.date)} · {nextAppointment.time}
+                  </p>
+                  <p className="client-dashboard__appointment-details">
+                    {getAppointmentProcedureSummary(nextAppointment)} · {getAppointmentTotalDuration(nextAppointment)} мин
+                  </p>
+                </div>
 
-                {upcomingAppointments.length >
-                  1 && (
+                {upcomingAppointments.length > 1 && (
                   <p className="client-dashboard__more">
-                    Ещё{" "}
-                    {upcomingAppointments.length -
-                      1}{" "}
-                    запись(ей) →
+                    Ещё {formatAppointmentCount(upcomingAppointments.length - 1)} →
                   </p>
                 )}
               </>
@@ -352,6 +320,26 @@ function ClientDashboardPage() {
               </p>
             )}
           </SectionCard>
+        </div>
+
+        <div className="client-dashboard__quick-grid">
+          <section className="glass-card client-dashboard__bonus-tile">
+            <p className="client-dashboard__bonus-label">
+              Ваши бонусы
+            </p>
+            <h2 className="client-dashboard__bonus-value">
+              {clientRecord.bonus}
+            </h2>
+          </section>
+
+          <button
+            type="button"
+            className="client-dashboard__book"
+            onClick={() => navigate("/my/booking")}
+          >
+            <span className="client-dashboard__book-icon" aria-hidden="true">+</span>
+            <span>Записаться<br />на приём</span>
+          </button>
         </div>
 
         <SectionCard title="">
@@ -492,6 +480,33 @@ function ClientDashboardPage() {
             </div>
           )}
         </SectionCard>
+
+        <div className="client-dashboard__telegram-grid">
+          <GlassCard>
+            <div className="client-dashboard__telegram">
+              <p className="client-dashboard__telegram-label">
+                Уведомления с Telegram
+              </p>
+
+              <button
+                className="client-dashboard__telegram-button"
+                onClick={
+                  telegramConnected
+                    ? handleTelegramDisconnect
+                    : handleTelegramConnect
+                }
+                disabled={telegramLoading}
+              >
+                {telegramLoading
+                  ? "Проверка..."
+                  : telegramConnected
+                    ? "Отключить"
+                    : "Подключить"}
+              </button>
+            </div>
+          </GlassCard>
+
+        </div>
       </div>
     </MainLayout>
   );

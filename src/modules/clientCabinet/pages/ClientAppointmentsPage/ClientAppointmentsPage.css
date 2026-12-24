@@ -16,6 +16,7 @@
     display:flex;
     align-items:center;
     justify-content:space-between;
+    flex-wrap:wrap;
     gap:12px;
 
     padding:12px 0;
@@ -26,6 +27,11 @@
     display:flex;
     flex-direction:column;
     gap:4px;
+    min-width:0;
+}
+
+.client-appointments-item > div:first-child {
+    flex: 1 1 120px;
 }
 
 .client-appointments-item__notice{
@@ -33,6 +39,16 @@
     font-size:13px;
     color:var(--color-text-light);
     text-align:right;
+    overflow-wrap:anywhere;
+}
+
+.client-appointments-item > p.client-appointments-item__notice {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+.client-appointments-item > div .client-appointments-item__notice {
+    text-align: left;
 }
 
 .client-appointments-item__date{

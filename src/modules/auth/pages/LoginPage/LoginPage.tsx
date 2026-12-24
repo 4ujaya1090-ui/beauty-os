@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { FirebaseError } from "firebase/app";
+import { sendPasswordResetEmail } from "firebase/auth";
 
 import GlassCard from "../../../shared/components/GlassCard/GlassCard";
 import TextField from "../../../shared/components/TextField/TextField";
 import PrimaryButton from "../../../shared/components/PrimaryButton/PrimaryButton";
 
 import { useAuth } from "../../context/AuthContext";
+import { auth } from "../../../../firebase/config";
 
 import "./LoginPage.css";
 
@@ -15,9 +18,12 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   async function handleSubmit() {
     setError("");
+    setResetMessage("");
 
     if (!email.trim() || !password.trim()) {
       setError("Введите email и пароль");
@@ -32,6 +38,39 @@ function LoginPage() {
       setError("Неверный email или пароль");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError("");
+    setResetMessage("");
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError("Введите email, чтобы запросить восстановление пароля.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError("Введите корректный email.");
+      return;
+    }
+
+    setIsSendingReset(true);
+    try {
+      auth.languageCode = "ru";
+      await sendPasswordResetEmail(auth, normalizedEmail);
+      setResetMessage("Если аккаунт с таким email существует, инструкция по восстановлению пароля отправлена.");
+    } catch (resetError) {
+      if (resetError instanceof FirebaseError && resetError.code === "auth/network-request-failed") {
+        setError("Не удалось подключиться. Проверьте интернет и попробуйте снова.");
+      } else if (resetError instanceof FirebaseError && resetError.code === "auth/invalid-email") {
+        setError("Введите корректный email.");
+      } else {
+        // Keep the response identical for existing and unknown accounts.
+        setResetMessage("Если аккаунт с таким email существует, инструкция по восстановлению пароля отправлена.");
+      }
+    } finally {
+      setIsSendingReset(false);
     }
   }
 
@@ -60,6 +99,17 @@ function LoginPage() {
           <PrimaryButton onClick={handleSubmit}>
             {isSubmitting ? "Входим..." : "Войти"}
           </PrimaryButton>
+
+          <button
+            className="login-reset-link"
+            type="button"
+            onClick={() => void handlePasswordReset()}
+            disabled={isSendingReset}
+          >
+            {isSendingReset ? "Отправляем…" : "Забыли пароль?"}
+          </button>
+
+          {resetMessage && <p className="login-reset-message" role="status">{resetMessage}</p>}
         </div>
       </GlassCard>
     </div>

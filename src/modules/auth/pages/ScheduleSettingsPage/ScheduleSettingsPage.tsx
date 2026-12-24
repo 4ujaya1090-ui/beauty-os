@@ -7,7 +7,8 @@ import {
 } from "firebase/firestore";
 
 import MainLayout from "../../../../layouts/MainLayout/MainLayout";
-import SectionCard from "../../../shared/components/SectionCard/SectionCard";
+import type { ReactNode } from "react";
+import "../../../shared/components/SectionCard/SectionCard.css";
 import TextField from "../../../shared/components/TextField/TextField";
 import PrimaryButton from "../../../shared/components/PrimaryButton/PrimaryButton";
 
@@ -26,6 +27,19 @@ import {
 } from "../../services/specialistTelegramService";
 
 import "./ScheduleSettingsPage.css";
+
+// This disclosure card is local to settings; shared cards stay unchanged.
+function SectionCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="section-card schedule-settings__section">
+      <summary className="section-card__title schedule-settings__summary">
+        <span>{title}</span>
+        <span className="schedule-settings__chevron" aria-hidden="true" />
+      </summary>
+      <div className="section-card__content">{children}</div>
+    </details>
+  );
+}
 
 const DAYS: {
   key: keyof WorkingHours;

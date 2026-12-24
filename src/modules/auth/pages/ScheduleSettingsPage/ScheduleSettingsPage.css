@@ -1,9 +1,58 @@
 .schedule-settings-page{
     display:flex;
     flex-direction:column;
-    gap:24px;
+    gap:12px;
 
     margin-top:24px;
+}
+
+.schedule-settings-page .schedule-settings__section {
+    margin-top: 0;
+}
+
+.schedule-settings-page .schedule-settings__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 8px;
+}
+
+.schedule-settings__summary::-webkit-details-marker {
+    display: none;
+}
+
+.schedule-settings__summary:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 5px;
+}
+
+.schedule-settings__chevron {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    margin-right: 4px;
+    transition: transform 0.15s ease;
+}
+
+.schedule-settings__section[open] .schedule-settings__chevron {
+    transform: rotate(225deg);
+}
+
+.schedule-settings__section[open] .schedule-settings__summary {
+    margin-bottom: var(--space-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .schedule-settings__chevron {
+        transition: none;
+    }
 }
 
 .schedule-settings__hint{

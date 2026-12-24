@@ -13,6 +13,8 @@ import {
   updateDoc,
   deleteDoc,
   doc,
+  runTransaction,
+  serverTimestamp,
 } from "firebase/firestore";
 
 import {
@@ -104,6 +106,14 @@ telegramConnected?: boolean;
 
 type NewClient = Omit<Client, "id">;
 
+export type RegistrationRequestDetails = {
+  id: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  createdAt?: import("firebase/firestore").Timestamp;
+};
+
 type ClientContextType = {
   clients: Client[];
   loading: boolean;
@@ -112,6 +122,8 @@ type ClientContextType = {
   addClient: (client: NewClient) => Promise<string>;
   updateClient: (client: Client) => Promise<void>;
   deleteClient: (id: string) => Promise<void>;
+  approveRegistrationForClient: (requestId: string, clientId: string, reviewedBy: string) => Promise<void>;
+  createClientFromRegistration: (requestId: string, reviewedBy: string) => Promise<string>;
   createClientLogin: (
     clientId: string,
     email: string,
@@ -178,6 +190,77 @@ export function ClientProvider({ children }: ClientProviderProps) {
     setSelectedClient(null);
   }
 
+  async function approveRegistrationForClient(requestId: string, clientId: string, reviewedBy: string) {
+    await runTransaction(db, async (transaction) => {
+      const requestRef = doc(db, "registrationRequests", requestId);
+      const clientRef = doc(db, COLLECTION_NAME, clientId);
+      const [requestSnapshot, clientSnapshot] = await Promise.all([
+        transaction.get(requestRef),
+        transaction.get(clientRef),
+      ]);
+
+      if (!requestSnapshot.exists() || requestSnapshot.data().status !== "pending") {
+        throw new Error("Заявка уже обработана или не найдена. Обновите список.");
+      }
+      if (!clientSnapshot.exists()) {
+        throw new Error("Карточка клиента не найдена. Обновите список.");
+      }
+      if (clientSnapshot.data().authUid) {
+        throw new Error("У этой карточки уже есть связанный аккаунт.");
+      }
+
+      const requestData = requestSnapshot.data();
+      const requestUid = requestData.uid;
+      if (typeof requestUid !== "string" || !requestUid) {
+        throw new Error("В заявке отсутствует UID клиента.");
+      }
+
+      transaction.update(clientRef, { authUid: requestUid });
+      transaction.update(requestRef, {
+        status: "approved",
+        matchedClientId: clientId,
+        reviewedAt: serverTimestamp(),
+        reviewedBy,
+      });
+    });
+  }
+
+  async function createClientFromRegistration(requestId: string, reviewedBy: string) {
+    const clientRef = doc(collection(db, COLLECTION_NAME));
+    await runTransaction(db, async (transaction) => {
+      const requestRef = doc(db, "registrationRequests", requestId);
+      const requestSnapshot = await transaction.get(requestRef);
+      if (!requestSnapshot.exists() || requestSnapshot.data().status !== "pending") {
+        throw new Error("Заявка уже обработана или не найдена. Обновите список.");
+      }
+      const requestData = requestSnapshot.data();
+      const requestUid = requestData.uid;
+      if (typeof requestUid !== "string" || !requestUid) {
+        throw new Error("В заявке отсутствует UID клиента.");
+      }
+
+      transaction.set(clientRef, {
+        name: typeof requestData.name === "string" ? requestData.name : "",
+        phone: typeof requestData.phone === "string" ? requestData.phone : "",
+        birthDate: "",
+        allergies: "Нет",
+        contraindications: "Нет",
+        skin: "Не указано",
+        lastVisit: "Новый клиент",
+        bonus: 0,
+        photo: "/images/default.jpg",
+        authUid: requestUid,
+      });
+      transaction.update(requestRef, {
+        status: "approved",
+        matchedClientId: clientRef.id,
+        reviewedAt: serverTimestamp(),
+        reviewedBy,
+      });
+    });
+    return clientRef.id;
+  }
+
   async function createClientLogin(
     clientId: string,
     email: string,
@@ -217,6 +300,8 @@ export function ClientProvider({ children }: ClientProviderProps) {
         addClient,
         updateClient,
         deleteClient,
+        approveRegistrationForClient,
+        createClientFromRegistration,
         createClientLogin,
       }}
     >

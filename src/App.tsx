@@ -1,11 +1,13 @@
 import ScheduleSettingsPage from "./modules/auth/pages/ScheduleSettingsPage/ScheduleSettingsPage";
 import LoginPage from "./modules/auth/pages/LoginPage/LoginPage";
 import ProfileSetupPage from "./modules/auth/pages/ProfileSetupPage/ProfileSetupPage";
+import RegisterPage from "./modules/auth/pages/RegisterPage/RegisterPage";
+import RegistrationPendingPage from "./modules/auth/pages/RegistrationPendingPage/RegistrationPendingPage";
 import { useAuth } from "./modules/auth/context/AuthContext";
 import { useProfile } from "./modules/auth/context/ProfileContext";
 import { useRole } from "./modules/auth/context/RoleContext";
 import { SPECIALIST_UID } from "./modules/auth/specialistUid";
-import { BrowserRouter, Routes, Route } from "react-router-dom";;
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import HomePage from "./modules/shared/pages/HomePage/HomePage";
 import AppointmentPage from "./modules/appointments/pages/AppointmentPage/AppointmentPage";
 import CalendarPage from "./modules/appointments/pages/CalendarPage/CalendarPage";
@@ -27,131 +29,111 @@ import ClientAppointmentsPage from "./modules/clientCabinet/pages/ClientAppointm
 import ClientArticlesPage from "./modules/clientCabinet/pages/ClientArticlesPage/ClientArticlesPage";
 import ClientBookingPage from "./modules/clientCabinet/pages/ClientBookingPage/ClientBookingPage";
 
-function App() {
+function AppContent() {
   const { user, loading, logout } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
-  const { clientRecord, loading: roleLoading } = useRole();
+  const { clientRecord, registrationRequest, loading: roleLoading, error: roleError } = useRole();
 
   if (loading) {
     return null;
   }
 
   if (!user) {
-    return <LoginPage />;
+    return (
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    );
   }
 
   if (profileLoading || roleLoading) {
-    return null;
+    return (
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="*" element={null} />
+      </Routes>
+    );
+  }
+
+  if (roleError) {
+    return (
+      <div style={{ padding: 32, textAlign: "center" }}>
+        <p>Не удалось проверить доступ. Проверьте подключение и войдите снова.</p>
+        <button onClick={() => logout()}>Выйти</button>
+      </div>
+    );
   }
 
   if (clientRecord) {
     return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<ClientDashboardPage />} />
+      <Routes>
+        <Route path="/register" element={<Navigate to="/" replace />} />
+        <Route path="/" element={<ClientDashboardPage />} />
+        <Route path="/my/article" element={<ClientArticlePage />} />
+        <Route path="/my/appointments" element={<ClientAppointmentsPage />} />
+        <Route path="/my/articles" element={<ClientArticlesPage />} />
+        <Route path="/my/booking" element={<ClientBookingPage />} />
+      </Routes>
+    );
+  }
 
-          <Route
-            path="/my/article"
-            element={<ClientArticlePage />}
-          />
+  if (user.uid === SPECIALIST_UID && !profile) {
+    return <ProfileSetupPage />;
+  }
 
-          <Route
-            path="/my/appointments"
-            element={<ClientAppointmentsPage />}
-          />
+  if (!profile && registrationRequest?.status === "pending") {
+    return (
+      <Routes>
+        <Route path="/register" element={<RegistrationPendingPage />} />
+        <Route path="*" element={<RegistrationPendingPage />} />
+      </Routes>
+    );
+  }
 
-          <Route
-            path="/my/articles"
-            element={<ClientArticlesPage />}
-          />
-
-          <Route
-            path="/my/booking"
-            element={<ClientBookingPage />}
-          />
-        </Routes>
-      </BrowserRouter>
+  if (!profile && !registrationRequest) {
+    return (
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="*" element={<RegisterPage />} />
+      </Routes>
     );
   }
 
   if (!profile) {
-  if (user.uid === SPECIALIST_UID) {
-    return <ProfileSetupPage />;
+    return (
+      <div style={{ padding: 32, textAlign: "center" }}>
+        <p>Доступ не настроен.</p>
+        <p>Обратитесь к специалисту, чтобы вам создали вход в систему.</p>
+        <button onClick={() => logout()}>Выйти</button>
+      </div>
+    );
   }
 
   return (
-    <div style={{ padding: 32, textAlign: "center" }}>
-      <p>Доступ не настроен.</p>
-      <p>Обратитесь к специалисту, чтобы вам создали вход в систему.</p>
-      <button onClick={() => logout()}>Выйти</button>
-    </div>
+    <Routes>
+      <Route path="/register" element={<Navigate to="/" replace />} />
+      <Route path="/" element={<HomePage />} />
+      <Route path="/settings/schedule" element={<ScheduleSettingsPage />} />
+      <Route path="/appointment" element={<AppointmentPage />} />
+      <Route path="/calendar" element={<CalendarPage />} />
+      <Route path="/procedures" element={<ProceduresPage />} />
+      <Route path="/clients" element={<ClientsPage />} />
+      <Route path="/client" element={<ClientProfilePage />} />
+      <Route path="/new-client" element={<NewClientPage />} />
+      <Route path="/edit-client" element={<EditClientPage />} />
+      <Route path="/articles" element={<ArticlesPage />} />
+      <Route path="/articles/new" element={<NewArticlePage />} />
+      <Route path="/article" element={<ArticlePage />} />
+      <Route path="/edit-article" element={<EditArticlePage />} />
+    </Routes>
   );
 }
 
+function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-
-        <Route
-          path="/settings/schedule"
-          element={<ScheduleSettingsPage />}
-        />
-        <Route
-          path="/appointment"
-          element={<AppointmentPage />}
-        />
-
-        <Route
-          path="/calendar"
-          element={<CalendarPage />}
-        />
-
-        <Route
-          path="/procedures"
-          element={<ProceduresPage />}
-        />
-
-        <Route
-          path="/clients"
-          element={<ClientsPage />}
-        />
-
-        <Route
-          path="/client"
-          element={<ClientProfilePage />}
-        />
-
-        <Route
-          path="/new-client"
-          element={<NewClientPage />}
-        />
-
-        <Route
-          path="/edit-client"
-          element={<EditClientPage />}
-        />
-
-        <Route
-          path="/articles"
-          element={<ArticlesPage />}
-        />
-
-        <Route
-          path="/articles/new"
-          element={<NewArticlePage />}
-        />
-
-        <Route
-          path="/article"
-          element={<ArticlePage />}
-        />
-
-        <Route
-          path="/edit-article"
-          element={<EditArticlePage />}
-        />
-      </Routes>
+      <AppContent />
     </BrowserRouter>
   );
 }
